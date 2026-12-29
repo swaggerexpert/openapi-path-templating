@@ -99,7 +99,21 @@ describe('toRegExp', function () {
 
   specify('should match paths produced by resolve', function () {
     const regExp = toRegExp('/pets/{id}/owners');
-    const values = ['1', 'a b', 'a/b', 'ä', '%', '50%', '?#', '[]', 'x%2Fy', '😀', '..', "it's"];
+    const values = [
+      '1',
+      'a b',
+      'a/b',
+      'ä',
+      '%',
+      '50%',
+      '?#',
+      '[]',
+      'x%2Fy',
+      'a%20b/../c?x=1',
+      '😀',
+      '..',
+      "it's",
+    ];
 
     values.forEach((value) => {
       const match = regExp.exec(resolve('/pets/{id}/owners', { id: value }));
