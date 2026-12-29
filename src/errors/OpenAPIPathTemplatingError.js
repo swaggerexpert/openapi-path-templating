@@ -39,4 +39,9 @@ class OpenAPIPathTemplatingError extends Error {
   }
 }
 
+/**
+ * Class names are not reliable at runtime, as minifiers mangle them.
+ */
+Object.defineProperty(OpenAPIPathTemplatingError, 'name', { value: 'OpenAPIPathTemplatingError' });
+
 export default OpenAPIPathTemplatingError;
