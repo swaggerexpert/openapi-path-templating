@@ -33,8 +33,8 @@ describe('parse', function () {
     });
 
     context('inferExpectations', function () {
-      const HEXDIG = ['%x30-39', 'A', 'B', 'C', 'D', 'E', 'F'];
-      const NAME = ['%x00-7A', '|', '%x7E-10FFFF'];
+      const HEXDIG = ['0-9', 'A', 'B', 'C', 'D', 'E', 'F'];
+      const NAME = ['\\x00-z', '|', '~-\\u{10FFFF}'];
       const expectationsOf = (pathTemplate) => {
         const { result, trace } = parse(pathTemplate, { trace: true });
 
@@ -45,7 +45,7 @@ describe('parse', function () {
       specify('should include character ranges', function () {
         const expectations = expectationsOf('/a}');
 
-        assert.includeMembers(expectations, ['%x41-5A', '%x61-7A', '%x30-39', '-', '{', '/']);
+        assert.includeMembers(expectations, ['A-Z', 'a-z', '0-9', '-', '{', '/']);
       });
 
       specify('should not include terminals tried before the failure offset', function () {
@@ -57,6 +57,21 @@ describe('parse', function () {
         assert.deepEqual(expectationsOf(''), ['/']);
         assert.deepEqual(expectationsOf('/a%'), HEXDIG);
         assert.deepEqual(expectationsOf('/a%4'), HEXDIG);
+      });
+
+      specify('should not infer any expectations after a successful parse', function () {
+        ['/', '/pets', '/pets/{id}', '/pets/{id}/'].forEach((pathTemplate) => {
+          const { result, trace } = parse(pathTemplate, { trace: true });
+
+          assert.isTrue(result.success);
+          assert.deepEqual([...trace.inferExpectations()], []);
+        });
+      });
+
+      specify('should stringify to a quoted list', function () {
+        const { trace } = parse('/{}', { trace: true });
+
+        assert.strictEqual(trace.inferExpectations().toString(), '"\\x00-z", "|", "~-\\u{10FFFF}"');
       });
 
       specify('should start afresh when an instance is reused for another parse', function () {

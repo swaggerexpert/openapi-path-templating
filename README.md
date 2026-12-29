@@ -276,12 +276,13 @@ import { parse } from 'openapi-path-templating';
 const { result, trace } = parse('/pets/{petId', { trace: true });
 
 result.maxMatched; // => 12 (end of the input, where "}" was expected)
-trace.inferExpectations(); // => ['%x00-7A', '|', '%x7E-10FFFF', '}']
-trace.inferExpectations().toString(); // => '"%x00-7A", "|", "%x7E-10FFFF", "}"'
+trace.inferExpectations(); // => ['\\x00-z', '|', '~-\\u{10FFFF}', '}']
+trace.inferExpectations().toString(); // returns '"\x00-z", "|", "~-\u{10FFFF}", "}"'
 ```
 
 `inferExpectations()` returns the terminals the grammar could accept at `result.maxMatched`;
-character ranges are given in ABNF notation (e.g. `%x30-39` for a digit).
+character ranges are given as their first and last character (e.g. `0-9`), and non-printable or non-ASCII
+characters are escaped (e.g. `\x00`, `\u{10FFFF}`). Nothing is expected after a successful parse.
 
 #### Validation
 

@@ -134,10 +134,12 @@ export interface Stats {
 }
 
 export declare class Trace {
+  constructor();
   displayTrace(): string;
   /**
    * Terminals the grammar could have accepted at the offset where parsing stopped (`result.maxMatched`).
-   * Character ranges are given in ABNF notation (e.g. `%x30-39`).
+   * Character ranges are given as their first and last character (e.g. `0-9`).
+   * Nothing is expected after a successful parse.
    */
   inferExpectations(): Expectations;
 }

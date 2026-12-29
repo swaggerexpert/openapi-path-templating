@@ -4,17 +4,21 @@ import {
   resolve,
   testURITemplate,
   Grammar,
+  Trace,
   OpenAPIPathTemplatingError,
 } from 'openapi-path-templating';
 
-const { tree, trace } = parse('/pets/{petId}', { trace: true });
+const { tree } = parse('/pets/{petId}');
 const path: string = resolve('/pets/{petId}', { petId: 1 });
-const expectations: string[] | undefined = trace?.inferExpectations();
 const error: Error = new OpenAPIPathTemplatingError('message');
 
 // Grammar is constructed with new, as documented
 const grammar: Grammar = new Grammar();
 const abnf: string = grammar.toString();
+
+// Trace is constructed with new, e.g. for apg-lite parser
+const trace: Trace = new Trace();
+const expectations: string[] = trace.inferExpectations();
 
 export { tree, path, expectations, error, abnf };
 

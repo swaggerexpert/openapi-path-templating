@@ -11,18 +11,32 @@ for (const [, literal] of String(new Grammar()).matchAll(/"([^"\n]*)"/g)) {
   if (!literalSpellings.has(key)) literalSpellings.set(key, literal);
 }
 
-const hex = (code) => code.toString(16).toUpperCase().padStart(2, '0');
+/**
+ * Printable ASCII characters are shown as they are, except for `"` and `\`, which would be
+ * ambiguous in quoted expectations (see Expectations.toString). Other characters are shown
+ * as `\xHH` (up to 0xFF) or `\u{H...}`.
+ */
+const describeCharacter = (code) => {
+  if (code >= 0x21 && code <= 0x7e && code !== 0x22 && code !== 0x5c) {
+    return String.fromCharCode(code);
+  }
+  if (code <= 0xff) return `\\x${code.toString(16).toUpperCase().padStart(2, '0')}`;
+  return `\\u{${code.toString(16).toUpperCase()}}`;
+};
+
+const describeString = (string) =>
+  Array.from(string, (character) => describeCharacter(character.codePointAt(0))).join('');
 
 const describeTerminal = (op) => {
   switch (op.type) {
     case id.TLS: {
       const literal = String.fromCodePoint(...op.string);
-      return literalSpellings.get(literal) ?? literal;
+      return describeString(literalSpellings.get(literal) ?? literal);
     }
     case id.TBS:
-      return String.fromCodePoint(...op.string);
+      return describeString(String.fromCodePoint(...op.string));
     case id.TRG:
-      return op.min === op.max ? `%x${hex(op.min)}` : `%x${hex(op.min)}-${hex(op.max)}`;
+      return `${describeCharacter(op.min)}-${describeCharacter(op.max)}`;
     default:
       return undefined;
   }
@@ -91,7 +105,7 @@ class Trace extends BaseTrace {
     let lookAhead = 0;
     // repetitions in progress: where each one has got to and how many times its child matched
     let progress = [];
-    const state = { maxMatched: 0, failures: [] };
+    const state = { maxMatched: 0, failures: [], succeeded: false };
     this[stateSymbol] = state;
 
     // only failures at the furthest offset are ever reported, so only those are kept
@@ -114,6 +128,7 @@ class Trace extends BaseTrace {
       progress = [];
       state.maxMatched = 0;
       state.failures = [];
+      state.succeeded = false;
       baseInit(r, u, c);
     };
 
@@ -159,22 +174,31 @@ class Trace extends BaseTrace {
         }
       }
 
+      // the last operator to finish is the start rule
+      state.succeeded = opState !== id.NOMATCH && phraseLength === inputLength;
+
       baseUp(op, opState, offset, phraseLength);
     };
   }
 
   /**
    * Terminals the grammar could have accepted at the offset where parsing stopped
-   * (`result.maxMatched`), in the order the parser tried them, unabbreviated.
-   * Character ranges are given in ABNF notation (e.g. `%x30-39`).
+   * (`result.maxMatched`), in the order the parser tried them. Character ranges are given
+   * as their first and last character (e.g. `0-9`).
+   *
+   * Nothing is expected after a successful parse.
    */
   inferExpectations() {
-    const { maxMatched, failures } = this[stateSymbol];
+    const { maxMatched, failures, succeeded } = this[stateSymbol];
+
+    if (succeeded) return new Expectations();
+
     const expectations = new Set();
     for (const { op, offset } of failures) {
       if (offset === maxMatched) expectations.add(describeTerminal(op));
     }
-    return new Expectations(...expectations);
+
+    return Expectations.from(expectations);
   }
 }
 
