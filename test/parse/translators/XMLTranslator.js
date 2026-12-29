@@ -17,6 +17,17 @@ describe('parse', function () {
           '<node name="template-expression-param-name" index="2" length="5">',
         );
       });
+
+      specify('should escape XML special characters', function () {
+        const { tree } = parse('/{a<b&c}', { translator: new XMLTranslator() });
+
+        assert.include(tree, 'a&lt;b&amp;c');
+        // raw special characters are allowed in XML comments
+        assert.notMatch(
+          tree.replace(/<!--[\s\S]*?-->/g, ''),
+          /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-f]+);)/i,
+        );
+      });
     });
   });
 });
