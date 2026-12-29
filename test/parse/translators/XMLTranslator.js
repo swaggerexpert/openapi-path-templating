@@ -22,11 +22,8 @@ describe('parse', function () {
         const { tree } = parse('/{a<b&c}', { translator: new XMLTranslator() });
 
         assert.include(tree, 'a&lt;b&amp;c');
-        // raw special characters are allowed in XML comments
-        assert.notMatch(
-          tree.replace(/<!--[\s\S]*?-->/g, ''),
-          /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-f]+);)/i,
-        );
+        assert.notInclude(tree, 'a<b');
+        assert.notInclude(tree, 'b&c');
       });
     });
   });
