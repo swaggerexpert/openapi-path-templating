@@ -355,13 +355,13 @@ Plain objects are serialized as name/value pairs, and other values as strings us
 Note that `String(date)` depends on the time zone, so pass `date.toISOString()` to serialize dates in ISO 8601 format.
 
 When `parameterObjects` option is provided, even an empty array, all values are encoded according to RFC 6570 rules,
-which differ from the default encoding: percent-encoded values are encoded again, and `[` and `]` are percent-encoded.
+which differ from the default encoding: percent-encoded values are encoded again.
 `parameterObjects` and `encoder` options cannot be used together.
 
 ```js
 import { resolve } from 'openapi-path-templating';
 
-resolve('/pets/{petId}', { petId: '[a%20b]' }); // => '/pets/[a%20b]'
+resolve('/pets/{petId}', { petId: '[a%20b]' }); // => '/pets/%5Ba%20b%5D'
 resolve('/pets/{petId}', { petId: '[a%20b]' }, { parameterObjects: [] }); // => '/pets/%5Ba%2520b%5D'
 ```
 

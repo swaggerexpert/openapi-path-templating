@@ -27,10 +27,17 @@ describe('resolve', function () {
     assert.equal(result, '/pets/%2F%3F%23');
   });
 
-  it('should avoid encoding "[" and "]" characters using encodeURIComponent', function () {
+  it('should encode "[" and "]" characters', function () {
     const result = resolve('/pets/{petId}', { petId: '[]' });
 
-    assert.equal(result, '/pets/[]');
+    assert.equal(result, '/pets/%5B%5D');
+  });
+
+  it('should resolve parameters one by one', function () {
+    const result = resolve('/pets/{petId}/{name}', { petId: 'q[0]' });
+
+    assert.equal(result, '/pets/q%5B0%5D/{name}');
+    assert.equal(resolve(result, { name: '[a]' }), '/pets/q%5B0%5D/%5Ba%5D');
   });
 
   it('should encode "generic syntax" characters described by RFC3986', function () {
@@ -45,7 +52,7 @@ describe('resolve', function () {
       ['a%2fb', 'a%2fb'],
       ['%5Ba%5D', '%5Ba%5D'],
       ['%2520', '%2520'],
-      ['[a%20b]', '[a%20b]'],
+      ['[a%20b]', '%5Ba%20b%5D'],
       ['50%25 off', '50%25%20off'],
       ['a%20b?x=1', 'a%20b%3Fx%3D1'],
       ['a%20b#c', 'a%20b%23c'],
