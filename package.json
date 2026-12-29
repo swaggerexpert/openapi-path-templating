@@ -29,7 +29,7 @@
     "build:es": "cross-env BABEL_ENV=es babel src --out-dir es --extensions '.js' --out-file-extension '.mjs'",
     "build:cjs": "cross-env BABEL_ENV=cjs babel src --out-dir cjs --extensions '.js' --out-file-extension '.cjs'",
     "build:cjs:apg-lite": "cross-env BABEL_ENV=cjs babel node_modules/apg-lite/lib/parser.js --out-file ./cjs/apg-lite.cjs",
-    "build:types": "node -e \"require('node:fs').copyFileSync('types/index.d.ts', 'types/index.d.cts')\"",
+    "build:types": "node ./scripts/build-types.cjs",
     "build:umd:browser": "cross-env BABEL_ENV=browser webpack --config config/webpack/browser.config.js --progress",
     "test": "mocha",
     "test:artifacts": "node ./test/artifacts/smoke.cjs",

@@ -1,12 +1,17 @@
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { nonMinimizeTrait, minimizeTrait } from './traits.config.js';
+
+// paths are resolved against the project root, independent of the current working directory
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 const browser = {
   mode: 'production',
+  context: root,
   entry: ['./src/index.js'],
   target: 'web',
   output: {
-    path: path.resolve('./dist'),
+    path: path.join(root, 'dist'),
     filename: 'openapi-path-templating.browser.js',
     libraryTarget: 'umd',
     library: 'OpenAPIPathTemplating',
@@ -35,10 +40,11 @@ const browser = {
 
 const browserMin = {
   mode: 'production',
+  context: root,
   entry: ['./src/index.js'],
   target: 'web',
   output: {
-    path: path.resolve('./dist'),
+    path: path.join(root, 'dist'),
     filename: 'openapi-path-templating.browser.min.js',
     libraryTarget: 'umd',
     library: 'OpenAPIPathTemplating',
