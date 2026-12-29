@@ -6,3 +6,4 @@ node_modules/
 /es
 /dist
 /types/**/*.d.cts
+/pack

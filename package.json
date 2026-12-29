@@ -32,6 +32,8 @@
     "build:types": "node -e \"require('node:fs').copyFileSync('types/index.d.ts', 'types/index.d.cts')\"",
     "build:umd:browser": "cross-env BABEL_ENV=browser webpack --config config/webpack/browser.config.js --progress && node -e \"require('node:fs').copyFileSync('config/webpack/dist-package.json', 'dist/package.json')\"",
     "test": "mocha",
+    "test:artifacts": "node ./test/artifacts/smoke.cjs",
+    "test:types": "tsc --noEmit --strict --skipLibCheck false --module node16 --moduleResolution node16 --target es2020 test/artifacts/types/consumer.cts test/artifacts/types/consumer.mts && tsc --noEmit --strict --module esnext --moduleResolution bundler --target es2020 test/artifacts/types/consumer.mts",
     "test:watch": "npm-watch test",
     "watch": "npm-watch"
   },
@@ -100,6 +102,7 @@
     "prettier": "^3.1.1",
     "semantic-release": "^25.0.9",
     "terser-webpack-plugin": "^5.6.1",
+    "typescript": "^7.1.2",
     "webpack": "^5.112.0",
     "webpack-cli": "^7.2.3"
   }
