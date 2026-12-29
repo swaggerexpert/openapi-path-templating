@@ -273,11 +273,16 @@ Tracing also allows you to infer expected tokens at a failure point. This is use
 ```js
 import { parse } from 'openapi-path-templating';
 
-const { trace } = parse('pets', { trace: true });
+const { result, trace } = parse('/pets/{petId', { trace: true });
 
-const expectations = trace.inferExpectations();
-expectations.toString(); // => '"/"'
+result.maxMatched; // => 12 (end of the input, where "}" was expected)
+trace.inferExpectations(); // => ['\\x00-z', '|', '~-\\u{10FFFF}', '}']
+trace.inferExpectations().toString(); // returns '"\x00-z", "|", "~-\u{10FFFF}", "}"'
 ```
+
+`inferExpectations()` returns the terminals the grammar could accept at `result.maxMatched`;
+character ranges are given as their first and last character (e.g. `0-9`), and non-printable or non-ASCII
+characters are escaped (e.g. `\x00`, `\u{10FFFF}`). Nothing is expected after a successful parse.
 
 #### Validation
 

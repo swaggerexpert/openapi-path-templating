@@ -134,7 +134,13 @@ export interface Stats {
 }
 
 export declare class Trace {
+  constructor();
   displayTrace(): string;
+  /**
+   * Terminals the grammar could have accepted at the offset where parsing stopped (`result.maxMatched`).
+   * Character ranges are given as their first and last character (e.g. `0-9`).
+   * Nothing is expected after a successful parse.
+   */
   inferExpectations(): Expectations;
 }
 
@@ -185,7 +191,7 @@ export interface ParameterObject {
 }
 
 export function parseURITemplate(uriTemplate: URITemplate): URITemplateParseResult;
-export function testURITemplate(uriTemplate: string): uriTemplate is URITemplate;
+export function testURITemplate(uriTemplate: string): boolean;
 export function expandURITemplate(uriTemplate: URITemplate, variables?: URITemplateVariables | null): string;
 
 export interface URITemplateParseResult {
@@ -284,9 +290,8 @@ export interface Normalizer {
  * Grammar
  */
 
-export function Grammar(): Grammar;
-
-export interface Grammar {
+export declare class Grammar {
+  constructor();
   grammarObject: string; // Internal identifier
   rules: Rule[]; // List of grammar rules
   udts: UDT[]; // User-defined terminals (empty in this grammar)
