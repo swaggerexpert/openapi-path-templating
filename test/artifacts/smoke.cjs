@@ -6,6 +6,7 @@
  */
 const assert = require('assert');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const vm = require('vm');
 
@@ -50,11 +51,17 @@ const main = async () => {
     return;
   }
 
+  // dist/ is not exported, so the bundles are required as consumers vendoring them do:
+  // copied into a CommonJS context (the package itself is "type": "module")
+  const vendorDir = fs.mkdtempSync(path.join(os.tmpdir(), 'openapi-path-templating-'));
+
   ['openapi-path-templating.browser.js', 'openapi-path-templating.browser.min.js'].forEach(
     (file) => {
       const bundlePath = path.join(root, 'dist', file);
+      const vendoredPath = path.join(vendorDir, file.replace(/\.js$/, '.cjs'));
 
-      check(`UMD require ${file}`, require(bundlePath));
+      fs.copyFileSync(bundlePath, vendoredPath);
+      check(`UMD require ${file}`, require(vendoredPath));
 
       const context = {};
       context.self = context;
