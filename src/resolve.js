@@ -13,6 +13,7 @@ const isEncoded = (pathSegment) => {
 
 /**
  * Percent-encoded characters of encoded value are kept, everything else is encoded.
+ * Value with malformed percent-encoding is not considered encoded, and all of it is encoded.
  */
 export const encodePathComponent = (pathSegment) => {
   const encoded = encodeURIComponent(pathSegment).replace(/%5B/g, '[').replace(/%5D/g, ']');

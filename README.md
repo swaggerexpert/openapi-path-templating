@@ -308,6 +308,7 @@ resolve('/pets/{petId}', { petId: 3 }); // => "/pets/3"
 
 Resolved Path Templating is automatically encoded using [encodeURIComponent](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/encodeURIComponent) function.
 Characters that are already percent-encoded are kept, and the rest of the value is encoded.
+String with malformed percent-encoding (e.g. `a%20b/100%`) is not considered percent-encoded, and all of it is encoded.
 It is possible to provide a custom encoder.
 
 ```js
