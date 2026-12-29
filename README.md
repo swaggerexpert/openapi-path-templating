@@ -317,6 +317,18 @@ resolve('/pets/{petId}', { petId: '/?#' }, {
 }); // => "/pets//?#"
 ```
 
+Encoding doesn't protect against [dot-segments](https://datatracker.ietf.org/doc/html/rfc3986#section-3.3).
+Path segment that resolves to `.` or `..`, including percent-encoded forms like `%2e%2e`, is removed by URL parsers and can change the requested path.
+Reject such values before resolving if they come from an untrusted source.
+
+```js
+import { resolve } from 'openapi-path-templating';
+
+const path = resolve('/users/{id}/profile', { id: '..' }); // => "/users/../profile"
+
+new URL(path, 'https://example.com').pathname; // => "/profile"
+```
+
 ##### Parameter serialization
 
 Path parameters are serialized according to `style`, `explode` and `allowReserved` fields of their
