@@ -39,6 +39,40 @@ describe('resolve', function () {
     assert.equal(result, '/pets/%2F%3F%23');
   });
 
+  it('should keep percent-encoded characters and encode the rest', function () {
+    [
+      ['a%2Fb', 'a%2Fb'],
+      ['a%2fb', 'a%2fb'],
+      ['%5Ba%5D', '%5Ba%5D'],
+      ['%2520', '%2520'],
+      ['[a%20b]', '[a%20b]'],
+      ['50%25 off', '50%25%20off'],
+      ['a%20b?x=1', 'a%20b%3Fx%3D1'],
+      ['a%20b#c', 'a%20b%23c'],
+      ['a%20b/../../admin', 'a%20b%2F..%2F..%2Fadmin'],
+      ['%C5%BE ž', '%C5%BE%20%C5%BE'],
+      ['a+b;c%20d', 'a%2Bb%3Bc%20d'],
+    ].forEach(([name, expected]) => {
+      assert.strictEqual(resolve('/files/{name}', { name }), `/files/${expected}`);
+    });
+  });
+
+  it('should encode all of the value with malformed percent-encoding', function () {
+    [
+      ['100%', '100%25'],
+      ['a%20b/100%', 'a%2520b%2F100%25'],
+      ['%FF', '%25FF'],
+    ].forEach(([name, expected]) => {
+      assert.strictEqual(resolve('/files/{name}', { name }), `/files/${expected}`);
+    });
+  });
+
+  it('should throw on malformed Unicode', function () {
+    ['a\uD800', 'a%20b\uD800'].forEach((name) => {
+      assert.throws(() => resolve('/files/{name}', { name }), URIError);
+    });
+  });
+
   it('should resolve path template with empty value', function () {
     const result = resolve('/pets/{petId}/test', { petId: '' });
 

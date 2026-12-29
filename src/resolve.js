@@ -11,12 +11,15 @@ const isEncoded = (pathSegment) => {
   }
 };
 
+/**
+ * Percent-encoded characters of encoded value are kept, everything else is encoded.
+ * Value with malformed percent-encoding is not considered encoded, and all of it is encoded.
+ */
 export const encodePathComponent = (pathSegment) => {
-  if (isEncoded(pathSegment)) {
-    return pathSegment;
-  }
+  const encoded = encodeURIComponent(pathSegment).replace(/%5B/g, '[').replace(/%5D/g, ']');
 
-  return encodeURIComponent(pathSegment).replace(/%5B/g, '[').replace(/%5D/g, ']');
+  // every "%" in encoded value starts a percent-encoded octet, which must not be encoded again
+  return isEncoded(pathSegment) ? encoded.replace(/%25/g, '%') : encoded;
 };
 
 /**
