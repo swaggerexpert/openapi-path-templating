@@ -273,11 +273,15 @@ Tracing also allows you to infer expected tokens at a failure point. This is use
 ```js
 import { parse } from 'openapi-path-templating';
 
-const { trace } = parse('pets', { trace: true });
+const { result, trace } = parse('/pets/{petId', { trace: true });
 
-const expectations = trace.inferExpectations();
-expectations.toString(); // => '"/"'
+result.maxMatched; // => 12 (end of the input, where "}" was expected)
+trace.inferExpectations(); // => ['%x00-7A', '|', '%x7E-10FFFF', '}']
+trace.inferExpectations().toString(); // => '"%x00-7A", "|", "%x7E-10FFFF", "}"'
 ```
+
+`inferExpectations()` returns the terminals the grammar could accept at `result.maxMatched`;
+character ranges are given in ABNF notation (e.g. `%x30-39` for a digit).
 
 #### Validation
 
