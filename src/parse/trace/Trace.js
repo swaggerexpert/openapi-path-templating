@@ -28,65 +28,33 @@ const describeString = (string) =>
   Array.from(string, (character) => describeCharacter(character.codePointAt(0))).join('');
 
 const describeTerminal = (op) => {
-  switch (op.type) {
-    case id.TLS: {
-      const literal = String.fromCodePoint(...op.string);
-      return describeString(literalSpellings.get(literal) ?? literal);
-    }
-    case id.TBS:
-      return describeString(String.fromCodePoint(...op.string));
-    case id.TRG:
-      return `${describeCharacter(op.min)}-${describeCharacter(op.max)}`;
-    default:
-      return undefined;
-  }
+  if (op.type === id.TRG) return `${describeCharacter(op.min)}-${describeCharacter(op.max)}`;
+
+  const literal = String.fromCodePoint(...op.string);
+  return describeString(op.type === id.TLS ? literalSpellings.get(literal) : literal);
 };
 
-// FIRST set of an opcode: the terminals a match of it can start with, and whether it can
-// match the empty phrase (in which case what follows it can start the match as well)
-const first = (rules, opcodes, index, visiting = new Set()) => {
+const isTerminal = (op) => [id.TLS, id.TBS, id.TRG].includes(op.type);
+
+/**
+ * Terminals a match of an opcode can start with (FIRST set). The path template grammar has
+ * no recursive rules, look-ahead operators or rules matching an empty phrase, so these are
+ * not handled.
+ */
+const firstTerminals = (rules, opcodes, index) => {
   const op = opcodes[index];
 
   switch (op.type) {
-    case id.ALT: {
-      const terminals = [];
-      let nullable = false;
-      for (const child of op.children) {
-        const result = first(rules, opcodes, child, visiting);
-        terminals.push(...result.terminals);
-        nullable = nullable || result.nullable;
-      }
-      return { terminals, nullable };
-    }
-    case id.CAT: {
-      const terminals = [];
-      for (const child of op.children) {
-        const result = first(rules, opcodes, child, visiting);
-        terminals.push(...result.terminals);
-        if (!result.nullable) return { terminals, nullable: false };
-      }
-      return { terminals, nullable: true };
-    }
-    case id.REP: {
-      const result = first(rules, opcodes, index + 1, visiting);
-      return { terminals: result.terminals, nullable: op.min === 0 || result.nullable };
-    }
-    case id.RNM: {
-      // a left-recursive reference adds nothing the outer visit does not already add
-      if (visiting.has(op.index)) return { terminals: [], nullable: false };
-      visiting.add(op.index);
-      const result = first(rules, rules[op.index].opcodes, 0, visiting);
-      visiting.delete(op.index);
-      return result;
-    }
-    case id.TLS:
-    case id.TBS:
-      return { terminals: op.string.length > 0 ? [op] : [], nullable: op.string.length === 0 };
-    case id.TRG:
-      return { terminals: [op], nullable: false };
+    case id.ALT:
+      return op.children.flatMap((child) => firstTerminals(rules, opcodes, child));
+    case id.CAT:
+      return firstTerminals(rules, opcodes, op.children[0]);
+    case id.REP:
+      return firstTerminals(rules, opcodes, index + 1);
+    case id.RNM:
+      return firstTerminals(rules, rules[op.index].opcodes, 0);
     default:
-      // AND, NOT (look-ahead) and UDT do not consume input that can be described as a terminal
-      return { terminals: [], nullable: true };
+      return [op];
   }
 };
 
@@ -102,7 +70,6 @@ class Trace extends BaseTrace {
     let rules = [];
     let inputLength = 0;
     let repetitions = new Map();
-    let lookAhead = 0;
     // repetitions in progress: where each one has got to and how many times its child matched
     let progress = [];
     const state = { maxMatched: 0, failures: [], succeeded: false };
@@ -110,7 +77,7 @@ class Trace extends BaseTrace {
 
     // only failures at the furthest offset are ever reported, so only those are kept
     const recordFailure = (op, offset) => {
-      if (offset === state.maxMatched) state.failures.push({ op, offset });
+      if (offset === state.maxMatched) state.failures.push(op);
     };
 
     this.init = (r, u, c) => {
@@ -124,7 +91,6 @@ class Trace extends BaseTrace {
         });
       }
       // a Trace instance may be reused for another parse
-      lookAhead = 0;
       progress = [];
       state.maxMatched = 0;
       state.failures = [];
@@ -133,7 +99,6 @@ class Trace extends BaseTrace {
     };
 
     this.down = (op, offset) => {
-      if (op.type === id.AND || op.type === id.NOT) lookAhead += 1;
       if (op.type === id.REP) {
         const { opcodes, index } = repetitions.get(op);
         progress.push({ child: opcodes[index + 1], opcodes, index, position: offset, count: 0 });
@@ -142,19 +107,11 @@ class Trace extends BaseTrace {
     };
 
     this.up = (op, opState, offset, phraseLength) => {
-      if (op.type === id.AND || op.type === id.NOT) lookAhead -= 1;
-
-      // look-ahead operators test the input without consuming it, so neither their
-      // matches nor their failures say anything about what the input should contain
-      if (lookAhead === 0) {
-        if (opState === id.MATCH && offset + phraseLength > state.maxMatched) {
-          state.maxMatched = offset + phraseLength;
-          state.failures = [];
-        }
-        if (opState === id.NOMATCH && describeTerminal(op) !== undefined) {
-          recordFailure(op, offset);
-        }
+      if (opState === id.MATCH && offset + phraseLength > state.maxMatched) {
+        state.maxMatched = offset + phraseLength;
+        state.failures = [];
       }
+      if (opState === id.NOMATCH && isTerminal(op)) recordFailure(op, offset);
 
       const repetition = progress[progress.length - 1];
       if (repetition && op === repetition.child && opState === id.MATCH) {
@@ -166,11 +123,11 @@ class Trace extends BaseTrace {
         progress.pop();
         // at the end of the input a repetition stops without trying its child again, so the
         // terminals that could have continued it are never tried; add them from its FIRST set
-        if (lookAhead === 0 && repetition.position === inputLength && repetition.count < op.max) {
+        if (repetition.position === inputLength && repetition.count < op.max) {
           const { opcodes, index } = repetition;
-          for (const terminal of first(rules, opcodes, index + 1).terminals) {
-            recordFailure(terminal, inputLength);
-          }
+          firstTerminals(rules, opcodes, index + 1).forEach((terminal) =>
+            recordFailure(terminal, inputLength),
+          );
         }
       }
 
@@ -189,16 +146,11 @@ class Trace extends BaseTrace {
    * Nothing is expected after a successful parse.
    */
   inferExpectations() {
-    const { maxMatched, failures, succeeded } = this[stateSymbol];
+    const { failures, succeeded } = this[stateSymbol];
 
     if (succeeded) return new Expectations();
 
-    const expectations = new Set();
-    for (const { op, offset } of failures) {
-      if (offset === maxMatched) expectations.add(describeTerminal(op));
-    }
-
-    return Expectations.from(expectations);
+    return Expectations.from(new Set(failures.map(describeTerminal)));
   }
 }
 
